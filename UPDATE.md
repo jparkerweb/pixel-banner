@@ -4,6 +4,10 @@
 
 ## 🎉 What's New
 
+### v3.8.0
+#### ✨ Added
+- **Banners on Canvas** (issue #329): notes you place on a Canvas now show their banner and icon right in the card, just like embedded notes. Notes with only an icon get their icon header too. Turning on *Hide embedded note banners* hides them on Canvas as well
+
 ### v3.7.5
 #### 🐛 Fixed
 - **Full width banners in the Minimal theme** (issue #334): with Minimal, banners were squeezed to the width of the note's text instead of spanning the pane. They are full width again, and *Match readable line length* or a note's own **banner-max-width** still narrows them when you want that

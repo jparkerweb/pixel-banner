@@ -16,7 +16,7 @@ import { setupMutationObserver, setupResizeObserver, updateFieldVisibility, upda
 import { isPrintRender, addPrintBanner } from './printBanner.js';
 import { getFrontmatterValue } from '../utils/frontmatterUtils.js';
 import { getAllFieldNames, getFieldNames } from './fieldRegistry.js';
-import { getHeaderMode } from './headerMode.js';
+import { getHeaderMode, EMBED_ROOT_SELECTOR, isCanvasCardRoot } from './headerMode.js';
 import { confettiManager } from './confettiManager.js';
 import { clearShapeCache } from './confettiShapes.js';
 
@@ -266,11 +266,15 @@ export class PixelBannerPlugin extends Plugin {
             // Check if in preview view or hover preview
             const isPreview = ctx.containerEl.classList.contains('markdown-preview-view');
             const isHoverPopover = ctx.containerEl.closest('.hover-popover') !== null;
-            
+            // A Canvas note card hands over its sizer, not its preview view (issue #329). Only the
+            // nearest embed root counts, so a note embedded inside a card is not taken for the card
+            const nearestEmbedRoot = ctx.containerEl.closest(EMBED_ROOT_SELECTOR);
+            const canvasCardRoot = isCanvasCardRoot(nearestEmbedRoot) ? nearestEmbedRoot : null;
+
             // console.log('🔎 isPreview:', isPreview);
             // console.log('🔎 isHoverPopover:', isHoverPopover);
-            
-            if (!isPreview && !isHoverPopover) return;
+
+            if (!isPreview && !isHoverPopover && !canvasCardRoot) return;
             
             const file = ctx.sourcePath ? this.app.vault.getAbstractFileByPath(ctx.sourcePath) : null;
             if (!file) return;
@@ -332,6 +336,16 @@ export class PixelBannerPlugin extends Plugin {
                                         folderSpecific?.contentStartPosition || 
                                         this.settings.contentStartPosition;
             
+            // A Canvas note card renders through the embed path, on its card root
+            if (canvasCardRoot && !isHoverPopover) {
+                this.updateBanner({
+                    file: file,
+                    contentEl: canvasCardRoot,
+                    getMode: () => 'preview'
+                }, false, this.UPDATE_MODE.ENSURE_VISIBILITY);
+                return;
+            }
+
             // For hover popovers, directly add the banner
             if (isHoverPopover) {
                 // Same resolution as updateBanner, so popovers honor Image Display and Image Repeat (issue #312)

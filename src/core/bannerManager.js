@@ -6,7 +6,7 @@ import { flags } from '../resources/flags.js';
 import { debounceAndSwallow } from '../utils/debounce.js';
 import { releaseVaultImageBlobUrl } from './bannerUtils.js';
 import { resolveField } from './fieldRegistry.js';
-import { resolveMaxWidth, maxWidthCssValue, getHeaderMode, getIconLayoutVars, getIconOnlyContentStart, resolveHideEmbeddedBanners } from './headerMode.js';
+import { resolveMaxWidth, maxWidthCssValue, getHeaderMode, getIconLayoutVars, getIconOnlyContentStart, resolveHideEmbeddedBanners, EMBED_ROOT_SELECTOR, isEmbedRoot, isCanvasCardRoot } from './headerMode.js';
 
 // Debouncing map for updateBanner to prevent concurrent updates, keyed by the
 // view's content element (holding { filePath, time, isContentChange,
@@ -137,7 +137,8 @@ const debouncedAddPixelBanner = debounceAndSwallow(addPixelBanner, 350);
 async function addPixelBanner(plugin, el, ctx) {
     const { frontmatter, file, isContentChange, yPosition, xPosition, contentStartPosition, bannerImage, isReadingView, updateMode } = ctx;
     const viewContent = el;
-    const isEmbedded = viewContent.classList.contains('internal-embed') && viewContent.classList.contains('markdown-embed');
+    // An embedded note or a Canvas note card (issue #329)
+    const isEmbedded = isEmbedRoot(viewContent);
     const isHoverPopover = viewContent.closest('.hover-popover') !== null;
     const hideEmbeddedNoteBanners = resolveHideEmbeddedBanners(plugin, frontmatter, plugin.getFolderSpecificImage(file.path));
 
@@ -846,7 +847,8 @@ async function updateBanner(plugin, view, isContentChange, updateMode = plugin.U
 
     const frontmatter = plugin.app.metadataCache.getFileCache(view.file)?.frontmatter;
     const contentEl = view.contentEl;
-    const isEmbedded = contentEl.classList.contains('internal-embed') && contentEl.classList.contains('markdown-embed');
+    // An embedded note or a Canvas note card (issue #329)
+    const isEmbedded = isEmbedRoot(contentEl);
     const isHoverPopover = contentEl.closest('.hover-popover') !== null;
     const viewContent = contentEl;  // Define viewContent here
     // A note pane gets header modes. The reading-view post processor also passes stand-in views
@@ -922,7 +924,7 @@ async function updateBanner(plugin, view, isContentChange, updateMode = plugin.U
     // A main pane's layout is set from its header mode once the banner is processed (below)
     if (isEmbedded && !bannerImage) {
         // Set default values for embedded notes without banners
-        const embedRoot = viewContent.closest('.internal-embed.markdown-embed');
+        const embedRoot = viewContent.closest(EMBED_ROOT_SELECTOR);
         if (embedRoot) {
             embedRoot.style.setProperty('--pixel-banner-embed-min-height', '1%');
             embedRoot.style.setProperty('--pixel-banner-content-start', '0');
@@ -1053,8 +1055,9 @@ async function updateBanner(plugin, view, isContentChange, updateMode = plugin.U
         applyEmbedIconOnlyLayout(plugin, contentEl, { iconOnly: embedIconOnly, frontmatter, folderSpecific });
     }
 
-    // Process embedded notes if this is not an embedded note itself
-    if (!isEmbedded) {
+    // Process embedded notes if this is not an embedded note itself. A Canvas note card hosts its
+    // note's embeds as a pane does, and no pane pass reaches them (issue #329)
+    if (!isEmbedded || isCanvasCardRoot(contentEl)) {
         const embeddedNotes = contentEl.querySelectorAll('.internal-embed.markdown-embed');
         for (const embed of embeddedNotes) {
             const embedSrc = embed.getAttribute('src');
@@ -1644,8 +1647,8 @@ function applyBannerSettings(plugin, bannerDiv, ctx, isEmbedded) {
     
     // For embedded notes, ensure we apply to all relevant elements in the embed structure
     if (isEmbedded) {
-        // Find the internal-embed parent
-        const embedContainer = bannerDiv.closest('.internal-embed');
+        // Find the embed root: an embedded note or a Canvas note card
+        const embedContainer = bannerDiv.closest(EMBED_ROOT_SELECTOR);
         if (embedContainer) {
             // Apply content-start to the embed container
             embedContainer.style.setProperty('--pixel-banner-content-start', cssVars['--pixel-banner-embed-min-height']);

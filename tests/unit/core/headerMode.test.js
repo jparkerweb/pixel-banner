@@ -7,7 +7,10 @@ import {
     getIconLayoutVars,
     getIconOnlyContentStart,
     ICON_ONLY_INSET_PX,
-    ICON_ONLY_GAP_PX
+    ICON_ONLY_GAP_PX,
+    EMBED_ROOT_SELECTOR,
+    isEmbedRoot,
+    isCanvasCardRoot
 } from '@/core/headerMode.js';
 import { DEFAULT_SETTINGS } from '@/settings/settings.js';
 
@@ -419,5 +422,41 @@ describe('resolveHideEmbeddedBanners', () => {
         const p = plugin(false);
         p.settings.customHideEmbeddedNoteBannersField = ['hide-embeds'];
         expect(resolveHideEmbeddedBanners(p, { 'hide-embeds': true }, null)).toBe(true);
+    });
+});
+
+// Issue #329: a Canvas note card's root is an embed root like an embedded note's
+describe('isEmbedRoot', () => {
+    const el = (...classes) => {
+        const div = document.createElement('div');
+        div.classList.add(...classes);
+        return div;
+    };
+
+    it('accepts an embedded note and a Canvas note card', () => {
+        expect(isEmbedRoot(el('internal-embed', 'markdown-embed'))).toBe(true);
+        expect(isEmbedRoot(el('canvas-node-content', 'markdown-embed', 'is-loaded'))).toBe(true);
+    });
+
+    it('rejects panes, preview views, image embeds and non-note canvas cards', () => {
+        expect(isEmbedRoot(el('view-content'))).toBe(false);
+        expect(isEmbedRoot(el('markdown-preview-view'))).toBe(false);
+        expect(isEmbedRoot(el('internal-embed', 'image-embed'))).toBe(false);
+        expect(isEmbedRoot(el('canvas-node-content'))).toBe(false);
+        expect(isEmbedRoot(null)).toBe(false);
+    });
+
+    it('matches the same elements as EMBED_ROOT_SELECTOR', () => {
+        const card = el('canvas-node-content', 'markdown-embed');
+        const child = document.createElement('div');
+        card.appendChild(child);
+        expect(child.closest(EMBED_ROOT_SELECTOR)).toBe(card);
+    });
+
+    it('tells a Canvas note card from an embed inside a note', () => {
+        expect(isCanvasCardRoot(el('canvas-node-content', 'markdown-embed'))).toBe(true);
+        expect(isCanvasCardRoot(el('internal-embed', 'markdown-embed'))).toBe(false);
+        expect(isCanvasCardRoot(el('canvas-node-content'))).toBe(false);
+        expect(isCanvasCardRoot(null)).toBe(false);
     });
 });

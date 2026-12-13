@@ -1190,6 +1190,106 @@ describe('Banner Workflow Integration Tests', () => {
             expect(view.contentEl).toBe(el);
         });
 
+        // Issue #329: a Canvas note card hands the post processor its sizer, not its preview view
+        function createCanvasCard() {
+            const node = document.createElement('div');
+            node.classList.add('canvas-node');
+            const root = document.createElement('div');
+            root.classList.add('canvas-node-content', 'markdown-embed');
+            const embedContent = document.createElement('div');
+            embedContent.classList.add('markdown-embed-content');
+            const previewView = document.createElement('div');
+            previewView.classList.add('markdown-preview-view');
+            const sizer = document.createElement('div');
+            sizer.classList.add('markdown-preview-sizer', 'markdown-preview-section');
+            previewView.appendChild(sizer);
+            embedContent.appendChild(previewView);
+            root.appendChild(embedContent);
+            node.appendChild(root);
+            document.body.appendChild(node);
+            return { root, sizer };
+        }
+
+        it('updates a Canvas note card through its card root as an embed', async () => {
+            vi.spyOn(plugin, 'loadData').mockResolvedValue({});
+            registerSpy = spyOnPostProcessors();
+            await plugin.onload();
+
+            const { root, sizer } = createCanvasCard();
+            mockApp.vault.getAbstractFileByPath = vi.fn(() => mockFile);
+            mockApp.metadataCache.getFileCache = vi.fn(() => ({ frontmatter: { banner: 'https://example.com/banner.jpg' } }));
+            const updateBannerSpy = vi.spyOn(plugin, 'updateBanner').mockResolvedValue(true);
+
+            await getPostProcessor()(sizer, { containerEl: sizer, sourcePath: mockFile.path });
+
+            expect(updateBannerSpy).toHaveBeenCalledTimes(1);
+            const [view, isContentChange, mode] = updateBannerSpy.mock.calls[0];
+            expect(view.contentEl).toBe(root);
+            expect(view.file).toBe(mockFile);
+            expect(view.getMode()).toBe('preview');
+            expect(isContentChange).toBe(false);
+            expect(mode).toBe(plugin.UPDATE_MODE.ENSURE_VISIBILITY);
+            root.parentElement.remove();
+        });
+
+        it('gives an icon-only note its header in a Canvas note card', async () => {
+            vi.spyOn(plugin, 'loadData').mockResolvedValue({});
+            registerSpy = spyOnPostProcessors();
+            await plugin.onload();
+
+            const { root, sizer } = createCanvasCard();
+            mockApp.vault.getAbstractFileByPath = vi.fn(() => mockFile);
+            mockApp.metadataCache.getFileCache = vi.fn(() => ({ frontmatter: { icon: '🌵' } }));
+            const updateBannerSpy = vi.spyOn(plugin, 'updateBanner').mockResolvedValue(true);
+
+            await getPostProcessor()(sizer, { containerEl: sizer, sourcePath: mockFile.path });
+
+            expect(updateBannerSpy).toHaveBeenCalledTimes(1);
+            expect(updateBannerSpy.mock.calls[0][0].contentEl).toBe(root);
+            root.parentElement.remove();
+        });
+
+        it('leaves a Canvas note card alone when its note has no banner or icon', async () => {
+            vi.spyOn(plugin, 'loadData').mockResolvedValue({});
+            registerSpy = spyOnPostProcessors();
+            await plugin.onload();
+
+            const { root, sizer } = createCanvasCard();
+            mockApp.vault.getAbstractFileByPath = vi.fn(() => mockFile);
+            mockApp.metadataCache.getFileCache = vi.fn(() => ({ frontmatter: { tags: ['plain'] } }));
+            const updateBannerSpy = vi.spyOn(plugin, 'updateBanner').mockResolvedValue(true);
+
+            await getPostProcessor()(sizer, { containerEl: sizer, sourcePath: mockFile.path });
+
+            expect(updateBannerSpy).not.toHaveBeenCalled();
+            root.parentElement.remove();
+        });
+
+        it('keeps the stand-in of a note embedded inside a Canvas note card', async () => {
+            vi.spyOn(plugin, 'loadData').mockResolvedValue({});
+            registerSpy = spyOnPostProcessors();
+            await plugin.onload();
+
+            const { root, sizer } = createCanvasCard();
+            const nested = document.createElement('div');
+            nested.classList.add('internal-embed', 'markdown-embed');
+            const nestedPreview = document.createElement('div');
+            nestedPreview.classList.add('markdown-preview-view');
+            nested.appendChild(nestedPreview);
+            sizer.appendChild(nested);
+            mockApp.workspace.getLeavesOfType = vi.fn(() => []);
+            mockApp.vault.getAbstractFileByPath = vi.fn(() => mockFile);
+            mockApp.metadataCache.getFileCache = vi.fn(() => ({ frontmatter: { banner: 'https://example.com/banner.jpg' } }));
+            const updateBannerSpy = vi.spyOn(plugin, 'updateBanner').mockResolvedValue(true);
+
+            await getPostProcessor()(nestedPreview, { containerEl: nestedPreview, sourcePath: mockFile.path });
+
+            expect(updateBannerSpy).toHaveBeenCalledTimes(1);
+            expect(updateBannerSpy.mock.calls[0][0].contentEl).toBe(nestedPreview);
+            expect(updateBannerSpy.mock.calls[0][0].contentEl).not.toBe(root);
+            root.parentElement.remove();
+        });
+
         // Issue #312: hover popovers honor Image Display and Image Repeat
         it('passes Image Display and Image Repeat to hover popover banners', async () => {
             vi.spyOn(plugin, 'loadData').mockResolvedValue({ ...DEFAULT_SETTINGS, showBannerInPopoverPreviews: true, imageRepeat: true });

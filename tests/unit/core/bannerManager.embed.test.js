@@ -276,3 +276,106 @@ describe('updateBanner for an embedded icon-only note', () => {
         expect(overlays()).toHaveLength(0);
     });
 });
+
+// Canvas note cards (issue #329): the card root (.canvas-node-content.markdown-embed) is the
+// stand-in view's contentEl, and the card hosts its note's own embeds as a pane does
+describe('updateBanner for a Canvas note card', () => {
+    let plugin;
+    let mockApp;
+    let card;
+    let cardSizer;
+    let frontmatterByPath;
+    let view;
+
+    beforeEach(async () => {
+        vi.useFakeTimers();
+        vi.spyOn(console, 'log').mockImplementation(() => {});
+        vi.spyOn(console, 'warn').mockImplementation(() => {});
+
+        mockApp = createMockApp();
+        plugin = new PixelBannerPlugin(mockApp, createMockManifest());
+        vi.spyOn(plugin, 'loadData').mockResolvedValue({ ...DEFAULT_SETTINGS });
+        await plugin.onload();
+
+        frontmatterByPath = {};
+        mockApp.metadataCache.getFileCache = vi.fn(file => ({ frontmatter: frontmatterByPath[file.path] || {} }));
+
+        document.body.innerHTML = '';
+        card = document.createElement('div');
+        card.classList.add('canvas-node-content', 'markdown-embed');
+        const content = document.createElement('div');
+        content.classList.add('markdown-embed-content');
+        const preview = document.createElement('div');
+        preview.classList.add('markdown-preview-view');
+        cardSizer = document.createElement('div');
+        cardSizer.classList.add('markdown-preview-sizer');
+        preview.appendChild(cardSizer);
+        content.appendChild(preview);
+        card.appendChild(content);
+        document.body.appendChild(card);
+
+        view = { file: new TFile(`card-${Math.random()}.md`), contentEl: card, getMode: () => 'preview' };
+        mockApp.workspace.activeLeaf = { id: 'leaf-1', view };
+        vi.spyOn(plugin, 'getImageUrl').mockResolvedValue(null);
+    });
+
+    afterEach(() => {
+        vi.clearAllTimers();
+        vi.useRealTimers();
+        vi.restoreAllMocks();
+        document.body.innerHTML = '';
+    });
+
+    async function runUpdate() {
+        const done = plugin.updateBanner(view, true);
+        await vi.advanceTimersByTimeAsync(600);
+        return done;
+    }
+
+    it('gets the embed icon-only header on the card root', async () => {
+        frontmatterByPath[view.file.path] = { icon: '🦊' };
+
+        await runUpdate();
+
+        expect(card.classList.contains('pixel-banner-icon-only')).toBe(true);
+        const overlays = cardSizer.querySelectorAll(':scope > .banner-icon-overlay');
+        expect(overlays).toHaveLength(1);
+        expect(overlays[0].textContent).toBe('🦊');
+    });
+
+    it('renders the headers of notes embedded in the card', async () => {
+        const nested = createEmbed().embed;
+        nested.setAttribute('src', 'Nested');
+        cardSizer.appendChild(nested);
+        const nestedFile = new TFile('Nested.md');
+        frontmatterByPath[nestedFile.path] = { icon: '🎨' };
+        mockApp.metadataCache.getFirstLinkpathDest = vi.fn(() => nestedFile);
+
+        await runUpdate();
+
+        expect(mockApp.metadataCache.getFirstLinkpathDest).toHaveBeenCalledWith('Nested', view.file.path);
+        expect(nested.classList.contains('pixel-banner-icon-only')).toBe(true);
+    });
+
+    it('shows a banner in the card sizer and marks the card root', async () => {
+        frontmatterByPath[view.file.path] = { banner: 'https://example.com/banner.jpg' };
+        plugin.getImageUrl.mockResolvedValue('https://example.com/banner.jpg');
+
+        await runUpdate();
+
+        expect(card.classList.contains('pixel-banner')).toBe(true);
+        expect(cardSizer.querySelector(':scope > .pixel-banner-image')).not.toBeNull();
+        // applyBannerSettings finds the card root through EMBED_ROOT_SELECTOR
+        expect(card.style.getPropertyValue('--pixel-banner-content-start')).not.toBe('');
+    });
+
+    it('drops the icon-only header when Hide embedded note banners is on', async () => {
+        plugin.settings.hideEmbeddedNoteBanners = true;
+        frontmatterByPath[view.file.path] = { icon: '🦊' };
+
+        await runUpdate();
+
+        expect(card.classList.contains('pixel-banner-icon-only')).toBe(false);
+        expect(cardSizer.querySelectorAll(':scope > .banner-icon-overlay')).toHaveLength(0);
+    });
+});
