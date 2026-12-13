@@ -91,6 +91,25 @@ export function getIconOnlyContentStart(plugin, frontmatter, folderSpecific) {
         ICON_ONLY_GAP_PX;
 }
 
+// ----------------
+// -- embed root --
+// ----------------
+// The element an embedded note's header is built on: an embed inside a note, or a Canvas note
+// card (issue #329). A card's root carries markdown-embed but not internal-embed
+export const EMBED_ROOT_SELECTOR = '.internal-embed.markdown-embed, .canvas-node-content.markdown-embed';
+
+export function isEmbedRoot(el) {
+    const classes = el?.classList;
+    if (!classes?.contains('markdown-embed')) return false;
+    return classes.contains('internal-embed') || isCanvasCardRoot(el);
+}
+
+// A Canvas note card's root, as opposed to an embed inside a note
+export function isCanvasCardRoot(el) {
+    const classes = el?.classList;
+    return !!classes?.contains('canvas-node-content') && classes.contains('markdown-embed');
+}
+
 // ----------------------------------
 // -- hide embedded note banners --
 // ----------------------------------

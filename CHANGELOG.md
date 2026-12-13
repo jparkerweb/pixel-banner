@@ -2,6 +2,17 @@
 
 All notable changes to the Pixel Banner plugin will be documented in this file.
 
+### v3.8.0 - 2026-12-12
+#### ✨ Added
+- **Banners in Canvas note cards** (issue #329): a note placed on a Canvas now shows its banner, its icon, or its icon-only header, as an embedded note does
+  - Cause: a card's root is `.canvas-node-content.markdown-embed` (no `internal-embed`), and the markdown post processor receives the card's `.markdown-preview-sizer` as `ctx.containerEl`, so its `markdown-preview-view` check returned early and nothing was drawn
+  - New `EMBED_ROOT_SELECTOR`, `isEmbedRoot()` and `isCanvasCardRoot()` in `headerMode.js` name both embed roots; `addPixelBanner()`, `updateBanner()` and `applyBannerSettings()` in `bannerManager.js` use them instead of checking `internal-embed`
+  - The post processor in `pixelBannerPlugin.js` finds the nearest embed root and, when it is a card, calls `updateBanner()` with the card root as the stand-in view's `contentEl`. Only the nearest root counts, so a note embedded inside a card is not taken for the card
+  - A card renders the headers of the notes embedded in it, as a pane does: no pane pass reaches them
+  - Cards follow *Hide embedded note banners* and its folder and frontmatter overrides; the hide rules in `domManager.js` and the embed min-height, padding and pusher rules in `styles.css` also match `.canvas-node-content.markdown-embed`
+  - While a card is being edited it shows Obsidian's own editor without a banner; the banner comes back when editing ends
+  - Verified live on a test canvas: banners, an emoji icon on a banner, icon-only and broken-banner cards, a note embedded inside a card, a plain text card untouched, the hide setting on and off, editing a card. Tests in `tests/unit/core/headerMode.test.js`, `tests/unit/core/bannerManager.embed.test.js` and `tests/integration/bannerWorkflow.test.js`
+
 ### v3.7.5 - 2026-12-12
 #### 🐛 Fixed
 - **Banner shrunk to the text column in the Minimal theme** (issue #334): Minimal sizes every `.markdown-preview-view.is-readable-line-width .markdown-preview-sizer > div` to the line width with `margin-inline: ... !important`, and the banner is a direct `div` child of the sizer, so it lost its full width

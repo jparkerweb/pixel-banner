@@ -155,18 +155,25 @@ function updateEmbeddedBannersVisibility() {
             styleEl.id = styleId;
             document.head.appendChild(styleEl);
         }
+        // Canvas note cards (.canvas-node-content.markdown-embed) count as embeds (issue #329)
         styleEl.textContent = `
             .internal-embed .pixel-banner-image,
-            .internal-embed .banner-icon-overlay {
+            .internal-embed .banner-icon-overlay,
+            .canvas-node-content.markdown-embed .pixel-banner-image,
+            .canvas-node-content.markdown-embed .banner-icon-overlay {
                 display: none !important;
             }
             .internal-embed > .markdown-embed-content .cm-sizer:first-of-type,
-            .internal-embed > .markdown-embed-content .markdown-preview-sizer:first-of-type {
+            .internal-embed > .markdown-embed-content .markdown-preview-sizer:first-of-type,
+            .canvas-node-content.markdown-embed > .markdown-embed-content .cm-sizer:first-of-type,
+            .canvas-node-content.markdown-embed > .markdown-embed-content .markdown-preview-sizer:first-of-type {
                 padding-top: unset !important;
             }
             /* hide pusher to prevent content from being pushed down */
             .internal-embed > .markdown-embed-content .cm-sizer:first-of-type > .pixel-banner-image ~ .markdown-preview-pusher,
-            .internal-embed > .markdown-embed-content .markdown-preview-sizer:first-of-type > .pixel-banner-image ~ .markdown-preview-pusher {
+            .internal-embed > .markdown-embed-content .markdown-preview-sizer:first-of-type > .pixel-banner-image ~ .markdown-preview-pusher,
+            .canvas-node-content.markdown-embed > .markdown-embed-content .cm-sizer:first-of-type > .pixel-banner-image ~ .markdown-preview-pusher,
+            .canvas-node-content.markdown-embed > .markdown-embed-content .markdown-preview-sizer:first-of-type > .pixel-banner-image ~ .markdown-preview-pusher {
                 display: none !important;
             }
         `;

@@ -104,8 +104,11 @@
 
 /* only embeds that show a banner: the variable also sits on the host note's view */
 /* and inherits into every embed, padding block and heading embeds (issue #331)   */
+/* Canvas note cards (.canvas-node-content.markdown-embed) are embeds too (issue #329)          */
 .internal-embed.pixel-banner > .markdown-embed-content > .markdown-preview-view,
-.internal-embed.pixel-banner-icon-only > .markdown-embed-content > .markdown-preview-view {
+.internal-embed.pixel-banner-icon-only > .markdown-embed-content > .markdown-preview-view,
+.canvas-node-content.markdown-embed.pixel-banner > .markdown-embed-content > .markdown-preview-view,
+.canvas-node-content.markdown-embed.pixel-banner-icon-only > .markdown-embed-content > .markdown-preview-view {
     min-height: var(--pixel-banner-embed-min-height, unset);
 }
 .markdown-embed-content .pixel-banner-image {
@@ -240,13 +243,19 @@
 /* ----------------------------------------------------- */
 /* -- fix for embedded notes -- */
 .internal-embed > .markdown-embed-content .cm-sizer:first-of-type,
-.internal-embed > .markdown-embed-content .markdown-preview-sizer:first-of-type {
+.internal-embed > .markdown-embed-content .markdown-preview-sizer:first-of-type,
+.canvas-node-content.markdown-embed > .markdown-embed-content .cm-sizer:first-of-type,
+.canvas-node-content.markdown-embed > .markdown-embed-content .markdown-preview-sizer:first-of-type {
     padding-top: unset !important;
 }
 .internal-embed > .markdown-embed-content .cm-sizer:first-of-type > .pixel-banner-image ~ .markdown-preview-pusher,
 .internal-embed > .markdown-embed-content .markdown-preview-sizer:first-of-type > .pixel-banner-image ~ .markdown-preview-pusher,
 .internal-embed.pixel-banner-icon-only > .markdown-embed-content .cm-sizer:first-of-type > .banner-icon-overlay ~ .markdown-preview-pusher,
-.internal-embed.pixel-banner-icon-only > .markdown-embed-content .markdown-preview-sizer:first-of-type > .banner-icon-overlay ~ .markdown-preview-pusher {
+.internal-embed.pixel-banner-icon-only > .markdown-embed-content .markdown-preview-sizer:first-of-type > .banner-icon-overlay ~ .markdown-preview-pusher,
+.canvas-node-content.markdown-embed > .markdown-embed-content .cm-sizer:first-of-type > .pixel-banner-image ~ .markdown-preview-pusher,
+.canvas-node-content.markdown-embed > .markdown-embed-content .markdown-preview-sizer:first-of-type > .pixel-banner-image ~ .markdown-preview-pusher,
+.canvas-node-content.markdown-embed.pixel-banner-icon-only > .markdown-embed-content .cm-sizer:first-of-type > .banner-icon-overlay ~ .markdown-preview-pusher,
+.canvas-node-content.markdown-embed.pixel-banner-icon-only > .markdown-embed-content .markdown-preview-sizer:first-of-type > .banner-icon-overlay ~ .markdown-preview-pusher {
     height: var(--pixel-banner-content-start, 0.1px) !important;
 }
 
