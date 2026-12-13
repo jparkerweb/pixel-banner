@@ -352,4 +352,51 @@ describe('applyBannerSettings', () => {
             expect(css).toMatch(/@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{\s*\.pixel-banner-image\s*\{\s*transition:\s*none;\s*\}\s*\}/);
         });
     });
+
+    // Phone floating header (issues #335, #347). Obsidian pads the root scroller by
+    // --view-top-spacing-markdown; the banner pieces are absolutely positioned and
+    // need the same shift. Themes such as Baseline already move the banner with
+    // `top: var(--view-top-spacing-markdown)`, so the banner itself must use `top`
+    // too: a `translate` adds to the theme's `top` and doubled the gap (#347).
+    // happy-dom lays out nothing, so the live phone measurement is the real check.
+    describe('phone header offset', () => {
+        const phoneRules = () => {
+            const css = fs.readFileSync(path.resolve(process.cwd(), 'styles.css'), 'utf-8')
+                .replace(/\/\*[\s\S]*?\*\//g, '');
+            return [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+                .map(([, selector, body]) => ({ selector: selector.trim(), body }))
+                .filter(rule => rule.selector.startsWith('.is-phone .mod-root'));
+        };
+
+        it('moves the banner image with top, in reading view and Live Preview', () => {
+            const rule = phoneRules().find(r => /(^|[;\s])top:/.test(r.body));
+
+            expect(rule).toBeDefined();
+            expect(rule.selector).toMatch(/\.markdown-preview-sizer > \.pixel-banner-image/);
+            expect(rule.selector).toMatch(/\.cm-sizer > \.pixel-banner-image/);
+            expect(rule.body).toMatch(/(^|[;\s])top:\s*var\(--view-top-spacing-markdown, 0px\);/);
+            expect(rule.body).not.toMatch(/translate/);
+        });
+
+        // anything that adds to a theme's `top` brings the doubled gap back
+        it('never offsets the banner image any way but top', () => {
+            const bannerRules = phoneRules().filter(r => /pixel-banner-image/.test(r.selector));
+
+            expect(bannerRules.length).toBeGreaterThan(0);
+            for (const rule of bannerRules) {
+                expect(rule.body).not.toMatch(/(^|[;\s])(translate|transform|margin-top|margin-block-start|margin-block|margin|inset-block-start|inset-block|inset):/);
+            }
+        });
+
+        it('still translates the icon overlay and the top-left buttons, in reading view and Live Preview', () => {
+            const rule = phoneRules().find(r => /\btranslate:\s*0 var\(--view-top-spacing-markdown, 0px\);/.test(r.body));
+
+            expect(rule).toBeDefined();
+            expect(rule.selector).toMatch(/\.markdown-preview-sizer > :is\(/);
+            expect(rule.selector).toMatch(/\.cm-sizer > :is\(/);
+            for (const piece of ['banner-icon-overlay', 'select-image-icon', 'pin-icon', 'refresh-icon', 'view-image-icon']) {
+                expect(rule.selector).toContain(`.${piece}`);
+            }
+        });
+    });
 });
