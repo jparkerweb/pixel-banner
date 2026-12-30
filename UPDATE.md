@@ -1,7 +1,3 @@
-<a href="https://www.youtube.com/watch?v=GfuPHuOIbyo">
-  <img src="https://pixel-banner.online/img/pixel-banner-v3.7.jpg" alt="Pixel Banner" style="max-width: 400px;">
-</a>
-
 ## 🎉 What's New
 
 ### v3.8.0
