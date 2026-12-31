@@ -177,6 +177,27 @@
     padding-top: var(--pixel-banner-content-start);
 }
 
+/* backlinks shown in the note: Obsidian 1.16.2+ gives the editing view's sizer    */
+/* position: relative, so the banner pieces are placed inside the note margins     */
+/* (issue #350). Undo the sizer's offset, which domManager.js measures. The sizer  */
+/* must stay positioned: Obsidian places the backlinks' click area against it.     */
+/* The banner moves up with margin-top so that `top` stays free for the phone rule  */
+/* above and for themes; it cancels the sizer's offset, it never adds to `top`.     */
+.view-content > .markdown-source-view > .cm-editor > .cm-scroller > .cm-sizer.has-backlinks > div.pixel-banner-image.pixel-banner-image {
+    left: calc(var(--pixel-banner-banner-gap, 0px) - var(--pixel-banner-sizer-left, 0px));
+    right: calc(100% - var(--pixel-banner-scroller-width, 100%) + var(--pixel-banner-sizer-left, 0px) + var(--pixel-banner-banner-gap, 0px));
+    margin-top: calc(-1 * var(--pixel-banner-sizer-top, 0px)) !important;
+}
+.view-content > .markdown-source-view > .cm-editor > .cm-scroller > .cm-sizer.has-backlinks > :is(.select-image-icon, .view-image-icon, .pin-icon, .refresh-icon) {
+    margin-top: calc(-1 * var(--pixel-banner-sizer-top, 0px));
+    margin-left: calc(-1 * var(--pixel-banner-sizer-left, 0px));
+}
+.view-content > .markdown-source-view > .cm-editor > .cm-scroller > .cm-sizer.has-backlinks > .banner-icon-overlay {
+    left: calc(var(--pixel-banner-scroller-width, 100%) * var(--pixel-banner-icon-x-ratio, 0.25));
+    margin-top: calc(var(--pixel-banner-icon-vertical-offset, 0px) - var(--pixel-banner-sizer-top, 0px));
+    margin-left: calc(-1 * var(--pixel-banner-sizer-left, 0px));
+}
+
 
 /* ----------------------------------------------- */
 /* -- Specific styles for hover popover banners -- */
@@ -714,7 +735,8 @@
 .view-image-icon {
     z-index: var(--layer-modal);
     opacity: 0.35;
-    transition: all 0.4s ease-in-out;
+    /* not `all`: the backlinks offset (issue #350) must not slide */
+    transition: opacity 0.4s ease-in-out, transform 0.4s ease-in-out;
     animation: pixel-banner-icon-fade-in 0.4s ease-in-out;
     width: unset !important;
 }

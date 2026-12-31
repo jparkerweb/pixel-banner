@@ -144,7 +144,7 @@ Pure decisions for banner and icon headers (issues #322, #238, #267): each helpe
 1. **getHeaderMode({ hasBannerSource, imageFailed, icon, iconImage })**  
    `banner`, `icon-only` or `none`. A banner wins unless its image failed and the note has an icon; an icon with no banner is `icon-only`.
 2. **getIconLayoutVars(plugin, frontmatter, folderSpecific, { mode, bannerHeight })**  
-   The `--pixel-banner-icon-*` variables the overlay reads: straddling the banner's bottom edge in `banner` mode, `ICON_ONLY_INSET_PX` below the top in `icon-only` mode.
+   The `--pixel-banner-icon-*` variables the overlay reads: straddling the banner's bottom edge in `banner` mode, `ICON_ONLY_INSET_PX` below the top in `icon-only` mode. `--pixel-banner-icon-x-ratio` is the x position without a unit, for the backlinks rules (issue #350).
 3. **getIconOnlyContentStart(plugin, frontmatter, folderSpecific)**  
    Where an icon-only note's content starts, in pixels: the note's own content start, else inset + icon height + padding and offsets + `ICON_ONLY_GAP_PX`.
 4. **resolveMaxWidth(plugin, frontmatter)** and **maxWidthCssValue(resolved)**  
@@ -302,13 +302,15 @@ Manages DOM observers and watchers to keep banners in sync when Obsidian reflows
    Watches `document.body` for banner removal (safety net to re-ensure the banner) and editor mode switches (a new `.cm-sizer`). Also re-ensures an icon overlay removed from a `pixel-banner-icon-only` view (an icon-only note has no banner to watch). Intentionally ignores `.markdown-preview-section` adds (scroll churn), since the `setChildrenInPlace` override keeps the banner in place during reconciliation.
 2. **setupResizeObserver(viewContent)**  
    Attaches a `ResizeObserver` to adjust banner width dynamically when the container changes size.
-3. **updateFieldVisibility(view)**  
+3. **watchSizerOffset(viewContent)**  
+   Measures where the editing view's `.cm-sizer` sits in its scroller into `--pixel-banner-sizer-left`, `--pixel-banner-sizer-top` and `--pixel-banner-scroller-width`, and keeps them current with a `ResizeObserver` from the pane's own window (recreated when the pane moves to another window). The `.cm-sizer.has-backlinks` rules in `styles.css` use them to keep the banner, icon and buttons in place while backlinks show in the note (issue #350). `updateBanner()` calls it for every main pane, and `handleLayoutChange()` for every open note, so a pane moved to a pop-out window gets that window's observer.
+4. **updateFieldVisibility(view)**  
    Hides banner-related frontmatter fields in Reading mode and Live Preview if plugin settings require it (issue #346). The fields are every name in the field registry (`getAllFieldNames` from `fieldRegistry.js`).
-4. **updateEmbeddedTitlesVisibility()**  
+5. **updateEmbeddedTitlesVisibility()**  
    Toggles whether embedded note titles are displayed or hidden in embeds.
-5. **updateEmbeddedBannersVisibility()**  
+6. **updateEmbeddedBannersVisibility()**  
    Toggles whether embedded banners are displayed in embedded notes. The rule that hides an embed's pusher uses `.pixel-banner-image ~ .markdown-preview-pusher`, so it still matches with the icon overlay between them (issue #315). Every rule also covers Canvas note cards (`.canvas-node-content.markdown-embed`, issue #329).
-6. **cleanupPreviousLeaf(previousLeaf)**  
+7. **cleanupPreviousLeaf(previousLeaf)**  
    Removes pixel banner elements, pinned overlays, and blob URLs from a leaf that the user navigated away from. It leaves shared vault image blob URLs alone and releases the banner's render claim (`_pixelBannerRender = null`), so a fetch still running for that leaf cannot paint it.
 
 ---

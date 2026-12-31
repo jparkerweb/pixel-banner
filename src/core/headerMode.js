@@ -45,13 +45,16 @@ export function getHeaderMode({ hasBannerSource, imageFailed, icon, iconImage })
 // mode puts it ICON_ONLY_INSET_PX below the top of the note
 export function getIconLayoutVars(plugin, frontmatter, folderSpecific, { mode, bannerHeight } = {}) {
     const iconSize = resolveField(plugin, 'iconSize', frontmatter, folderSpecific);
+    const iconX = resolveField(plugin, 'iconXPosition', frontmatter, folderSpecific);
     const isIconOnly = mode === 'icon-only';
 
     return {
         '--pixel-banner-icon-size': `${iconSize}px`,
         '--pixel-banner-icon-start': isIconOnly ? `${ICON_ONLY_INSET_PX}px` : `${(bannerHeight - (iconSize / 2))}px`,
         '--pixel-banner-icon-translate-y': isIconOnly ? '0%' : '-15%',
-        '--pixel-banner-icon-x': `${resolveField(plugin, 'iconXPosition', frontmatter, folderSpecific)}%`,
+        '--pixel-banner-icon-x': `${iconX}%`,
+        // the same position without a unit, to take a share of a measured width (issue #350)
+        '--pixel-banner-icon-x-ratio': `${toNumber(iconX) / 100}`,
         '--pixel-banner-icon-opacity': `${resolveField(plugin, 'iconOpacity', frontmatter, folderSpecific)}%`,
         '--pixel-banner-icon-color': resolveField(plugin, 'iconColor', frontmatter, folderSpecific),
         '--pixel-banner-icon-font-weight': resolveField(plugin, 'iconFontWeight', frontmatter, folderSpecific),

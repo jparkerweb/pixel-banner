@@ -6,6 +6,7 @@ import { flags } from '../resources/flags.js';
 import { debounceAndSwallow } from '../utils/debounce.js';
 import { releaseVaultImageBlobUrl } from './bannerUtils.js';
 import { resolveField } from './fieldRegistry.js';
+import { watchSizerOffset } from './domManager.js';
 import { resolveMaxWidth, maxWidthCssValue, getHeaderMode, getIconLayoutVars, getIconOnlyContentStart, resolveHideEmbeddedBanners, EMBED_ROOT_SELECTOR, isEmbedRoot, isCanvasCardRoot } from './headerMode.js';
 
 // Debouncing map for updateBanner to prevent concurrent updates, keyed by the
@@ -854,6 +855,8 @@ async function updateBanner(plugin, view, isContentChange, updateMode = plugin.U
     // A note pane gets header modes. The reading-view post processor also passes stand-in views
     // for embeds (contentEl: the embed's .markdown-preview-view); those keep today's path
     const isMainPane = !isEmbedded && contentEl.classList.contains('view-content');
+    // Every note, with a header or not: the flag button sits in the sizer too (issue #350)
+    if (isMainPane) watchSizerOffset(contentEl);
 
     // Only clean up non-persistent overlays
     const nonPersistentOverlays = viewContent.querySelectorAll('.banner-icon-overlay:not([data-persistent="true"])');

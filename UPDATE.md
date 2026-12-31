@@ -1,5 +1,9 @@
 ## 🎉 What's New
 
+### v3.8.1
+#### 🐛 Fixed
+- **Full width banners with backlinks in the note** (issue #350): since Obsidian 1.16.2, showing backlinks at the bottom of a note squeezed its banner into the note's margins while editing, with a blank gap above it. Banners reach the edges again, and the icon and buttons are back in place
+
 ### v3.8.0
 #### ✨ Added
 - **Banners on Canvas** (issue #329): notes you place on a Canvas now show their banner and icon right in the card, just like embedded notes. Notes with only an icon get their icon header too. Turning on *Hide embedded note banners* hides them on Canvas as well

@@ -3,6 +3,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import {
     setupMutationObserver,
     setupResizeObserver,
+    watchSizerOffset,
     updateFieldVisibility,
     updateEmbeddedTitlesVisibility,
     updateEmbeddedBannersVisibility,
@@ -332,6 +333,102 @@ describe('domManager', () => {
 
             callback(mutations);
             expect(mockPlugin.debouncedEnsureBanner).not.toHaveBeenCalled();
+        });
+    });
+
+    // Obsidian 1.16.2 positions the sizer while backlinks show in the note (issue #350)
+    describe('sizer offset', () => {
+        let callbacks;
+
+        const size = (el, values) => Object.entries(values).forEach(([name, value]) =>
+            Object.defineProperty(el, name, { value, configurable: true }));
+
+        const buildPane = (scrollerWidth = 1351) => {
+            const viewContent = document.createElement('div');
+            viewContent.className = 'view-content';
+            viewContent.innerHTML = '<div class="markdown-source-view"><div class="cm-editor"><div class="cm-scroller"><div class="cm-sizer"></div></div></div></div>';
+            const scroller = viewContent.querySelector('.cm-scroller');
+            const sizer = viewContent.querySelector('.cm-sizer');
+            size(scroller, { clientWidth: scrollerWidth });
+            size(sizer, { offsetLeft: 326, offsetTop: 32 });
+            return { viewContent, scroller, sizer };
+        };
+
+        const vars = sizer => ['left', 'top'].map(side => sizer.style.getPropertyValue(`--pixel-banner-sizer-${side}`))
+            .concat(sizer.style.getPropertyValue('--pixel-banner-scroller-width'));
+
+        beforeEach(() => {
+            callbacks = [];
+            ResizeObserver.mockImplementation(function (callback) {
+                callbacks.push(callback);
+                return { observe: vi.fn(), unobserve: vi.fn(), disconnect: vi.fn() };
+            });
+        });
+
+        it('measures where the sizer sits in its scroller and watches both', () => {
+            const { viewContent, scroller, sizer } = buildPane();
+
+            watchSizerOffset(viewContent);
+
+            expect(vars(sizer)).toEqual(['326px', '32px', '1351px']);
+            expect(sizer._pixelBannerSizerObserver.observe).toHaveBeenCalledWith(sizer);
+            expect(sizer._pixelBannerSizerObserver.observe).toHaveBeenCalledWith(scroller);
+        });
+
+        it('measures again when either one resizes', () => {
+            const { viewContent, scroller, sizer } = buildPane();
+            watchSizerOffset(viewContent);
+
+            size(scroller, { clientWidth: 900 });
+            size(sizer, { offsetLeft: 100, offsetTop: 40 });
+            callbacks.forEach(callback => callback());
+
+            expect(vars(sizer)).toEqual(['100px', '40px', '900px']);
+        });
+
+        it('keeps the last values while the pane is hidden', () => {
+            const { viewContent, scroller, sizer } = buildPane();
+            watchSizerOffset(viewContent);
+
+            size(scroller, { clientWidth: 0 });
+            size(sizer, { offsetLeft: 0, offsetTop: 0 });
+            callbacks.forEach(callback => callback());
+
+            expect(vars(sizer)).toEqual(['326px', '32px', '1351px']);
+        });
+
+        it('watches a sizer once, and a new sizer in a pane it already watches', () => {
+            const { viewContent, scroller, sizer } = buildPane();
+            watchSizerOffset(viewContent);
+            const first = sizer._pixelBannerSizerObserver;
+            watchSizerOffset(viewContent);
+            expect(sizer._pixelBannerSizerObserver).toBe(first);
+
+            const next = document.createElement('div');
+            next.className = 'cm-sizer';
+            size(next, { offsetLeft: 32, offsetTop: 32 });
+            scroller.replaceChildren(next);
+            watchSizerOffset(viewContent);
+
+            expect(vars(next)).toEqual(['32px', '32px', '1351px']);
+        });
+
+        // the main window's observer never fires for an element in a pop-out window
+        it('uses the observer of the window the pane is in, also after a move', () => {
+            const { viewContent, sizer } = buildPane();
+            watchSizerOffset(viewContent);
+            const first = sizer._pixelBannerSizerObserver;
+            const popoutObserver = { observe: vi.fn(), disconnect: vi.fn() };
+            const PopoutResizeObserver = vi.fn(function () { return popoutObserver; });
+            Object.defineProperty(sizer, 'ownerDocument', {
+                value: { defaultView: { ResizeObserver: PopoutResizeObserver } }, configurable: true
+            });
+
+            watchSizerOffset(viewContent);
+
+            expect(first.disconnect).toHaveBeenCalled();
+            expect(sizer._pixelBannerSizerObserver).toBe(popoutObserver);
+            expect(popoutObserver.observe).toHaveBeenCalledWith(sizer);
         });
     });
 
