@@ -71,6 +71,46 @@ function setupMutationObserver() {
 }
 
 
+// While backlinks show in the note, Obsidian 1.16.2+ positions the editing view's sizer, so the
+// banner pieces inside it are placed from the text column instead of the scroller (issue #350).
+// Measure the difference for the .cm-sizer.has-backlinks rules in styles.css, which undo it.
+// Measured with backlinks off too (the sizer sits in the same place), so toggling them needs no
+// event. Not debounced: the observer runs before the paint, so the banner never lags a resize.
+// The observer comes from the pane's own window: the main window's never fires in a pop-out
+function watchSizerOffset(viewContent) {
+    const sizer = viewContent.querySelector(':scope > .markdown-source-view .cm-sizer');
+    const scroller = sizer?.parentElement;
+    if (!scroller) return;
+
+    const Observer = sizer.ownerDocument.defaultView?.ResizeObserver ?? ResizeObserver;
+    if (sizer._pixelBannerSizerObserver) {
+        if (sizer._pixelBannerSizerObserverType === Observer) return;
+        // the pane moved to another window
+        sizer._pixelBannerSizerObserver.disconnect();
+    }
+
+    let last = '';
+    const measure = () => {
+        const width = scroller.clientWidth;
+        // A hidden pane measures 0; showing it again fires the observer
+        if (!width) return;
+
+        const key = [sizer.offsetLeft, sizer.offsetTop, width].join();
+        if (key === last) return;
+        last = key;
+        sizer.style.setProperty('--pixel-banner-sizer-left', `${sizer.offsetLeft}px`);
+        sizer.style.setProperty('--pixel-banner-sizer-top', `${sizer.offsetTop}px`);
+        sizer.style.setProperty('--pixel-banner-scroller-width', `${width}px`);
+    };
+
+    sizer._pixelBannerSizerObserverType = Observer;
+    sizer._pixelBannerSizerObserver = new Observer(measure);
+    sizer._pixelBannerSizerObserver.observe(sizer);
+    sizer._pixelBannerSizerObserver.observe(scroller);
+    measure();
+}
+
+
 // Update the resize observer setup to only observe the view-content element
 function setupResizeObserver(viewContent) {
     if (!viewContent.classList.contains('view-content')) {
@@ -229,6 +269,7 @@ function cleanupPreviousLeaf(previousLeaf) {
 export {
     setupMutationObserver, 
     setupResizeObserver, 
+    watchSizerOffset, 
     updateFieldVisibility, 
     updateEmbeddedTitlesVisibility, 
     updateEmbeddedBannersVisibility, 

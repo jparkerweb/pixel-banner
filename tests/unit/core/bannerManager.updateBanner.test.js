@@ -68,6 +68,19 @@ describe('updateBanner when the pane moves to another note', () => {
         return done;
     }
 
+    // The flag sits in the sizer of every note, so a note without a header needs the
+    // offset too while backlinks show in it (issue #350)
+    it('measures the sizer offset in a note with no banner and no icon', async () => {
+        view.file = newFile;
+        const sizer = view.contentEl.querySelector('.cm-sizer');
+        Object.defineProperty(sizer.parentElement, 'clientWidth', { value: 1351 });
+        Object.defineProperty(sizer, 'offsetLeft', { value: 326 });
+
+        await runUpdate();
+
+        expect(sizer.style.getPropertyValue('--pixel-banner-sizer-left')).toBe('326px');
+    });
+
     it('draws the icon when the pane still shows the note', async () => {
         vi.spyOn(plugin, 'getImageUrl').mockResolvedValue('https://example.com/old.jpg');
 

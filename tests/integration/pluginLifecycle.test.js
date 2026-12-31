@@ -257,6 +257,11 @@ describe('Plugin Lifecycle Integration Tests', () => {
                 disconnect: vi.fn()
             };
             mockViewContent._resizeObserver = mockResizeObserver;
+            const mockSizer = document.createElement('div');
+            mockSizer.className = 'cm-sizer';
+            const mockSizerObserver = { disconnect: vi.fn() };
+            mockSizer._pixelBannerSizerObserver = mockSizerObserver;
+            mockViewContent.appendChild(mockSizer);
             
             const mockView = new MarkdownView();
             mockView.contentEl = mockViewContent;
@@ -271,6 +276,8 @@ describe('Plugin Lifecycle Integration Tests', () => {
             
             expect(plugin.observer.disconnect).toHaveBeenCalled();
             expect(mockResizeObserver.disconnect).toHaveBeenCalled();
+            expect(mockSizerObserver.disconnect).toHaveBeenCalled();
+            expect(mockSizer._pixelBannerSizerObserver).toBeUndefined();
         });
 
         it('should clear icon overlay pool during unload', async () => {

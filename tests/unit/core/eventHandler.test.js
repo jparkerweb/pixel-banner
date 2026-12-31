@@ -730,6 +730,23 @@ describe('eventHandler', () => {
                 expect(mockPlugin.updateBanner.mock.calls.some(([view]) => view === pane.view)).toBe(false);
             });
 
+            // A pane moved to a pop-out window fires only layout-change, and its sizer needs
+            // an observer from the new window, with or without a banner (issue #350)
+            it('watches the sizer offset of every pane, also the active one without a banner', () => {
+                const panes = [makePane('a.md', { marker: 'a.md' }), makePane('b.md', { marker: 'b.md', shown: false })];
+                panes.forEach(({ view }) => {
+                    view.contentEl.innerHTML = '<div class="markdown-source-view"><div class="cm-scroller"><div class="cm-sizer"></div></div></div>';
+                });
+                mockApp.workspace.activeLeaf = panes[0];
+                mockApp.workspace.getLeavesOfType.mockReturnValue(panes);
+
+                handleLayoutChange.call(mockPlugin);
+
+                panes.forEach(({ view }) => {
+                    expect(view.contentEl.querySelector('.cm-sizer')._pixelBannerSizerObserver).toBeDefined();
+                });
+            });
+
             // Such a pane gets no active-leaf-change either, so confetti for the
             // note it moved to starts after its banner update
             describe('confetti', () => {

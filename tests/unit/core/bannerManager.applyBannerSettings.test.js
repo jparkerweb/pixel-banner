@@ -122,6 +122,7 @@ describe('applyBannerSettings', () => {
                 '--pixel-banner-icon-size': '50px',
                 '--pixel-banner-icon-start': '275px',
                 '--pixel-banner-icon-x': '20%',
+                '--pixel-banner-icon-x-ratio': '0.2',
                 '--pixel-banner-icon-opacity': '80%',
                 '--pixel-banner-icon-color': '#ff0000',
                 '--pixel-banner-icon-font-weight': 'bold',
@@ -143,6 +144,7 @@ describe('applyBannerSettings', () => {
                 '--pixel-banner-icon-size': '70px',
                 '--pixel-banner-icon-start': '315px',
                 '--pixel-banner-icon-x': '75%',
+                '--pixel-banner-icon-x-ratio': '0.75',
                 '--pixel-banner-icon-opacity': '100%',
                 '--pixel-banner-icon-color': 'var(--text-normal)',
                 '--pixel-banner-icon-font-weight': 'normal',
@@ -166,6 +168,7 @@ describe('applyBannerSettings', () => {
                 '--pixel-banner-icon-size': '40px',
                 '--pixel-banner-icon-start': '330px',
                 '--pixel-banner-icon-x': '75%',
+                '--pixel-banner-icon-x-ratio': '0.75',
                 '--pixel-banner-icon-opacity': '100%',
                 '--pixel-banner-icon-color': '#00ff00',
                 '--pixel-banner-icon-font-weight': 'normal',
@@ -350,6 +353,44 @@ describe('applyBannerSettings', () => {
 
             expect(css).toMatch(/\.pixel-banner-image\.pixel-banner-no-position-transition\s*\{\s*transition:\s*none;\s*\}/);
             expect(css).toMatch(/@media\s*\(prefers-reduced-motion:\s*reduce\)\s*\{\s*\.pixel-banner-image\s*\{\s*transition:\s*none;\s*\}\s*\}/);
+        });
+    });
+
+    // Obsidian 1.16.2 positions the sizer while backlinks show in the note, which put the
+    // banner pieces inside the note margins (issue #350)
+    describe('backlinks in the note', () => {
+        const rulesFor = piece => {
+            const css = fs.readFileSync(path.resolve(process.cwd(), 'styles.css'), 'utf-8')
+                .replace(/\/\*[\s\S]*?\*\//g, '');
+            return [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)]
+                .map(([, selector, body]) => ({ selector: selector.trim(), body }))
+                .filter(rule => rule.selector.includes('.cm-sizer.has-backlinks') && rule.selector.includes(piece));
+        };
+
+        it('spreads the banner over the scroller, keeping the banner gap', () => {
+            const [rule] = rulesFor('.pixel-banner-image');
+
+            expect(rule).toBeDefined();
+            expect(rule.body).toMatch(/left:[^;]*--pixel-banner-banner-gap[^;]*--pixel-banner-sizer-left/);
+            expect(rule.body).toMatch(/right:[^;]*--pixel-banner-scroller-width[^;]*--pixel-banner-sizer-left[^;]*--pixel-banner-banner-gap/);
+            expect(rule.body).toMatch(/margin-top:[^;]*--pixel-banner-sizer-top[^;]*!important/);
+        });
+
+        it('places the icon by its share of the scroller and keeps its vertical offset', () => {
+            const rule = rulesFor('.banner-icon-overlay').find(r => /(^|[;\s])left:/.test(r.body));
+
+            expect(rule).toBeDefined();
+            expect(rule.body).toMatch(/left:[^;]*--pixel-banner-scroller-width[^;]*--pixel-banner-icon-x-ratio/);
+            expect(rule.body).toMatch(/margin-top:[^;]*--pixel-banner-icon-vertical-offset[^;]*--pixel-banner-sizer-top/);
+            expect(rule.body).toMatch(/margin-left:[^;]*--pixel-banner-sizer-left/);
+        });
+
+        it.each(['select-image-icon', 'view-image-icon', 'pin-icon', 'refresh-icon'])('moves the %s button back', piece => {
+            const [rule] = rulesFor(`.${piece}`);
+
+            expect(rule).toBeDefined();
+            expect(rule.body).toMatch(/margin-left:[^;]*--pixel-banner-sizer-left/);
+            expect(rule.body).toMatch(/margin-top:[^;]*--pixel-banner-sizer-top/);
         });
     });
 

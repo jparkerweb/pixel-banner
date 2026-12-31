@@ -6,6 +6,7 @@ import { parse } from '../utils/confettiConfig.js';
 import { checkUnquotedBannerLink } from '../utils/unquotedBannerLink.js';
 import { isVaultImageBlobUrl } from './bannerUtils.js';
 import { getAllFieldNames, resolveField, writeField } from './fieldRegistry.js';
+import { watchSizerOffset } from './domManager.js';
 
 // Debouncing map to prevent multiple rapid banner updates for the same file in
 // the same view. Keyed by the view (holding { filePath, time }), not the file path
@@ -252,6 +253,12 @@ function handleLayoutChange() {
                 }
             }
         }
+
+        // A pane moved to another window needs an observer from that window, and a note
+        // without a banner gets no update here (issue #350)
+        this.app.workspace.getLeavesOfType('markdown').forEach(leaf => {
+            if (leaf.view instanceof MarkdownView && leaf.view.contentEl) watchSizerOffset(leaf.view.contentEl);
+        });
 
         // A pane that changes note without focus (linked tabs) gets no
         // active-leaf-change, so its banner was never updated (issue #207).

@@ -2,6 +2,15 @@
 
 All notable changes to the Pixel Banner plugin will be documented in this file.
 
+### v3.8.1 - 2026-12-30
+#### 🐛 Fixed
+- **Banner inset in editing view while backlinks show in the note** (issue #350): Obsidian 1.16.2 gives `.cm-sizer.has-backlinks` `position: relative`, so the banner, the icon and the top-left buttons were placed from the text column instead of the scroller: a gap above and beside the banner as wide as the note margins, or the readable line width with *Readable line length* on
+  - New `watchSizerOffset()` (`domManager.js`), called by `updateBanner()` for every main pane and by `handleLayoutChange()` (`eventHandler.js`) for panes moved to another window, watches the editing view's sizer and scroller and writes `--pixel-banner-sizer-left`, `--pixel-banner-sizer-top` and `--pixel-banner-scroller-width` on the sizer; `onunload()` disconnects that observer. Notes without a banner or icon are measured too, since their flag button sits in the sizer, and the observer comes from the pane's own window, because the main window's never fires in a pop-out
+  - New `.cm-sizer.has-backlinks` rules in `styles.css` undo the offset. The sizer stays positioned, because Obsidian places the backlinks' click area against it
+  - `getIconLayoutVars()` (`headerMode.js`) also writes `--pixel-banner-icon-x-ratio`, the icon's x position without a unit
+  - The top-left buttons animate only `opacity` and `transform` instead of every property, so they do not slide when backlinks are toggled
+  - Verified live on Obsidian 1.16.2, backlinks on and off: readable line length on and off, banner gap, a maximum width, a resized pane, an icon-only note, the phone layout, a note opened with backlinks on, a note without a banner, a video banner, raw Source mode, pop-out windows, the Minimal and Baseline styles. Tests in `domManager.test.js`, `bannerManager.updateBanner.test.js`, `eventHandler.test.js`, `headerMode.test.js`, `bannerManager.applyBannerSettings.test.js` and `pluginLifecycle.test.js`
+
 ### v3.8.0 - 2026-12-12
 #### ✨ Added
 - **Banners in Canvas note cards** (issue #329): a note placed on a Canvas now shows its banner, its icon, or its icon-only header, as an embedded note does

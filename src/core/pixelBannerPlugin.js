@@ -812,6 +812,10 @@ export class PixelBannerPlugin extends Plugin {
                     viewContent._resizeObserver.disconnect();
                     delete viewContent._resizeObserver;
                 }
+                viewContent.querySelectorAll('.cm-sizer').forEach(sizer => {
+                    sizer._pixelBannerSizerObserver?.disconnect();
+                    delete sizer._pixelBannerSizerObserver;
+                });
             }
         });
 
